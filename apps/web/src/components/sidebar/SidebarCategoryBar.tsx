@@ -226,7 +226,10 @@ export function SidebarCategoryBar(props: {
   return (
     <div className="flex flex-col gap-0.5">
       <div className="flex items-center gap-1">
-        <div className="[scrollbar-width:none] min-w-0 flex-1 overflow-x-auto [&::-webkit-scrollbar]:hidden">
+        <div
+          data-testid="sidebar-category-scroll"
+          className="scroll-end-fade-x [scrollbar-width:none] min-w-0 flex-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+        >
           <ToggleGroup
             variant="default"
             aria-label={gt`Categories`}

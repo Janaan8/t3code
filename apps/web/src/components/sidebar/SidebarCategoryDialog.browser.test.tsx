@@ -182,9 +182,9 @@ describe("SidebarCategoryDialog", () => {
     await using screen = await render(ui);
     const trigger = screen.getByRole("button", { name: "Change icon" });
     await userEvent.click(trigger);
-    await expect.element(screen.getByText("Choose project icon")).toBeVisible();
+    await expect.element(screen.getByText("Choose category icon")).toBeVisible();
     await userEvent.click(screen.getByRole("button", { name: "Save icon" }));
-    await expect.element(screen.getByText("Choose project icon")).not.toBeInTheDocument();
+    await expect.element(screen.getByText("Choose category icon")).not.toBeInTheDocument();
     expect(onOpenChange).not.toHaveBeenCalled();
     await expect.element(screen.getByRole("button", { name: "Save" })).toBeVisible();
     await expect.element(trigger).toHaveFocus();

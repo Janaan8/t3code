@@ -23,6 +23,7 @@ import {
   DialogTitle,
 } from "../ui/dialog";
 import { Input } from "../ui/input";
+import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { Select, SelectItem, SelectPopup, SelectTrigger, SelectValue } from "../ui/select";
 import { CategoryIcon } from "./SidebarCategoryBar";
 
@@ -312,8 +313,17 @@ function SidebarCategoryDialogBody({
                 const assigned = draftAssignments[project.projectKey];
                 const category = draft.find((entry) => entry.id === assigned?.categoryId);
                 return (
-                  <li key={project.projectKey} className="flex flex-wrap items-center gap-2">
-                    <span className="min-w-0 flex-1 truncate text-sm">{project.displayName}</span>
+                  <li
+                    key={project.projectKey}
+                    className="grid grid-cols-[minmax(0,1fr)_9rem_9rem] items-center gap-2"
+                  >
+                    <SharedTooltipTrigger
+                      render={<span className="min-w-0 truncate text-sm" />}
+                      label={project.displayName}
+                      side="top"
+                    >
+                      {project.displayName}
+                    </SharedTooltipTrigger>
                     <Select
                       value={category?.id ?? NONE_VALUE}
                       onValueChange={(value) =>
@@ -327,7 +337,7 @@ function SidebarCategoryDialogBody({
                     >
                       <SelectTrigger
                         size="sm"
-                        className="w-36 min-w-0"
+                        className="w-full min-w-0"
                         aria-label={gt`Category for ${{ project: project.displayName }}`}
                       >
                         <SelectValue>
@@ -358,7 +368,7 @@ function SidebarCategoryDialogBody({
                       >
                         <SelectTrigger
                           size="sm"
-                          className="w-36 min-w-0"
+                          className="w-full min-w-0"
                           aria-label={gt`Subcategory for ${{ project: project.displayName }}`}
                         >
                           <SelectValue>
@@ -399,6 +409,7 @@ function SidebarCategoryDialogBody({
           <ProjectIconPickerDialog
             current={iconCategory.icon}
             projectName={iconCategory.name}
+            title={gt`Choose category icon`}
             open
             onOpenChange={(next) => {
               if (!next) setIconCategoryId(null);

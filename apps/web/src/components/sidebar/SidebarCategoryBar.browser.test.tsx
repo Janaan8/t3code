@@ -47,6 +47,17 @@ function setup(
 }
 
 describe("SidebarCategoryBar", () => {
+  it("keeps the manage button outside the scrolling chip area", async () => {
+    const { ui } = setup({ kind: "all" });
+    await using screen = await render(ui);
+    const scroller = screen.container.querySelector("[data-testid='sidebar-category-scroll']");
+    const manage = screen.container.querySelector("[aria-label='Manage categories']");
+    expect(scroller).not.toBeNull();
+    expect(manage).not.toBeNull();
+    expect(scroller?.contains(manage)).toBe(false);
+    expect(scroller?.contains(screen.container.querySelector("[aria-label='J-Band']"))).toBe(true);
+  });
+
   it("renders nothing without categories", async () => {
     await using screen = await render(
       <SidebarCategoryBar
