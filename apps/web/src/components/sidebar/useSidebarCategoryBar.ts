@@ -1,4 +1,5 @@
 import {
+  categoryChipScopeKeys,
   categoryProjectKeys,
   resolveSidebarCategorySelection,
   type SidebarCategory,
@@ -47,8 +48,15 @@ export function useSidebarCategoryBar(input: {
       setPreferred(null);
       return;
     }
+    const keys = categoryChipScopeKeys({
+      groups,
+      assignments,
+      categoryId: target.categoryId,
+      subcategoryId: target.subcategoryId,
+    });
+    if (keys === null) return;
     setPreferred(target);
-    setProjectScopeKeys(projectKeysFor(target.categoryId, target.subcategoryId));
+    setProjectScopeKeys(keys);
   };
 
   return { categories, selection, projectKeysFor, onSelect, onManage };

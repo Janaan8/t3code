@@ -280,14 +280,8 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { SidebarCategoryBar } from "./sidebar/SidebarCategoryBar";
-import { categoryProjectKeys } from "../sidebarCategories";
+import { scopeAfterCategorySave } from "../sidebarCategories";
 import { useSidebarCategoryBar } from "./sidebar/useSidebarCategoryBar";
-
-const SidebarCategoryDialog = lazy(() =>
-  import("./sidebar/SidebarCategoryDialog").then((module) => ({
-    default: module.SidebarCategoryDialog,
-  })),
-);
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -316,6 +310,12 @@ import {
   SidebarSectionHeader,
   SidebarSectionPlaceholder,
 } from "./sidebar/SidebarListMarkers";
+
+const SidebarCategoryDialog = lazy(() =>
+  import("./sidebar/SidebarCategoryDialog").then((module) => ({
+    default: module.SidebarCategoryDialog,
+  })),
+);
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -4144,18 +4144,14 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
             groups={projectGroups}
             onSave={(next) => {
               setSidebarCategoryConfig(next);
-              const { selection } = categoryBar;
-              if (
-                selection.kind === "category" &&
-                categoryProjectKeys({
-                  groups: projectGroups,
-                  assignments: next.assignments,
-                  categoryId: selection.categoryId,
-                  subcategoryId: selection.subcategoryId,
-                }).length === 0
-              ) {
-                setProjectScopeKeys([]);
-              }
+              const outcome = scopeAfterCategorySave({
+                selection: categoryBar.selection,
+                groups: projectGroups,
+                categories: next.categories,
+                assignments: next.assignments,
+              });
+              if (outcome.kind === "clear") setProjectScopeKeys([]);
+              else if (outcome.kind === "set") setProjectScopeKeys(outcome.keys);
             }}
           />
         </Suspense>

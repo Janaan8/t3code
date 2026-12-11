@@ -129,6 +129,20 @@ describe("SidebarCategoryDialog", () => {
     ]);
   });
 
+  it("keeps a project in its category when its subcategory is saved with an empty name", async () => {
+    const { ui, onSave } = setup({
+      categories: [work],
+      assignments: { alpha: { categoryId: "work", subcategoryId: "web" } },
+    });
+    await using screen = await render(ui);
+    await userEvent.fill(screen.getByRole("textbox", { name: "Subcategory name" }), "");
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    expect(onSave).toHaveBeenCalledWith({
+      categories: [{ ...work, subcategories: [] }],
+      assignments: { alpha: { categoryId: "work", subcategoryId: null } },
+    });
+  });
+
   it("drops categories saved with an empty name", async () => {
     const { ui, onSave } = setup({ categories: [home] });
     await using screen = await render(ui);

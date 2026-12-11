@@ -116,6 +116,43 @@ export function categoryProjectKeys(input: {
   });
 }
 
+export function categoryChipScopeKeys(input: {
+  readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
+  readonly assignments: SidebarCategoryAssignments;
+  readonly categoryId: string;
+  readonly subcategoryId: string | null;
+}): string[] | null {
+  const keys = categoryProjectKeys(input);
+  return keys.length === 0 ? null : keys;
+}
+
+export type SidebarCategoryScopeAfterSave =
+  | { readonly kind: "keep" }
+  | { readonly kind: "clear" }
+  | { readonly kind: "set"; readonly keys: string[] };
+
+export function scopeAfterCategorySave(input: {
+  readonly selection: SidebarCategorySelection;
+  readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
+  readonly categories: ReadonlyArray<SidebarCategory>;
+  readonly assignments: SidebarCategoryAssignments;
+}): SidebarCategoryScopeAfterSave {
+  const { selection } = input;
+  if (selection.kind !== "category") return { kind: "keep" };
+  const category = input.categories.find((candidate) => candidate.id === selection.categoryId);
+  const subcategoryExists =
+    selection.subcategoryId === null ||
+    category?.subcategories.some((sub) => sub.id === selection.subcategoryId) === true;
+  if (!category || !subcategoryExists) return { kind: "clear" };
+  const keys = categoryChipScopeKeys({
+    groups: input.groups,
+    assignments: input.assignments,
+    categoryId: selection.categoryId,
+    subcategoryId: selection.subcategoryId,
+  });
+  return keys === null ? { kind: "clear" } : { kind: "set", keys };
+}
+
 function sameSet(keys: ReadonlyArray<string>, scope: ReadonlySet<string>): boolean {
   const unique = new Set(keys);
   if (unique.size === 0 || unique.size !== scope.size) return false;

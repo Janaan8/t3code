@@ -3,7 +3,9 @@ import { describe, expect, it } from "vite-plus/test";
 import {
   assignableProjectGroups,
   categoryProjectKeys,
+  categoryChipScopeKeys,
   pruneSidebarCategoryAssignments,
+  scopeAfterCategorySave,
   resolveSidebarCategorySelection,
   sanitizeSidebarCategories,
   sanitizeSidebarCategoryAssignments,
@@ -214,5 +216,104 @@ describe("pruneSidebarCategoryAssignments", () => {
       a: { categoryId: "work", subcategoryId: "web" },
       z: { categoryId: "home", subcategoryId: null },
     });
+  });
+});
+
+describe("categoryChipScopeKeys", () => {
+  const groups = [group("a"), group("b")];
+
+  it("returns the category's project keys", () => {
+    expect(
+      categoryChipScopeKeys({
+        groups,
+        assignments: { a: { categoryId: "work", subcategoryId: null } },
+        categoryId: "work",
+        subcategoryId: null,
+      }),
+    ).toEqual(["a"]);
+  });
+
+  it("returns null when there is nothing to scope to", () => {
+    expect(
+      categoryChipScopeKeys({
+        groups,
+        assignments: { a: { categoryId: "work", subcategoryId: null } },
+        categoryId: "home",
+        subcategoryId: null,
+      }),
+    ).toBeNull();
+    expect(
+      categoryChipScopeKeys({
+        groups: [],
+        assignments: { a: { categoryId: "work", subcategoryId: null } },
+        categoryId: "work",
+        subcategoryId: null,
+      }),
+    ).toBeNull();
+  });
+});
+
+describe("scopeAfterCategorySave", () => {
+  const groups = [group("a"), group("b"), group("c")];
+  const assignments = {
+    a: { categoryId: "work", subcategoryId: "web" },
+    b: { categoryId: "work", subcategoryId: null },
+  };
+
+  it("sets the new project keys when the active category still has projects", () => {
+    expect(
+      scopeAfterCategorySave({
+        selection: { kind: "category", categoryId: "work", subcategoryId: null },
+        groups,
+        categories,
+        assignments: { ...assignments, c: { categoryId: "work", subcategoryId: null } },
+      }),
+    ).toEqual({ kind: "set", keys: ["a", "b", "c"] });
+  });
+
+  it("sets the new project keys for an active subcategory", () => {
+    expect(
+      scopeAfterCategorySave({
+        selection: { kind: "category", categoryId: "work", subcategoryId: "web" },
+        groups,
+        categories,
+        assignments: { ...assignments, c: { categoryId: "work", subcategoryId: "web" } },
+      }),
+    ).toEqual({ kind: "set", keys: ["a", "c"] });
+  });
+
+  it("clears the scope when the category or subcategory is gone or empty", () => {
+    expect(
+      scopeAfterCategorySave({
+        selection: { kind: "category", categoryId: "work", subcategoryId: null },
+        groups,
+        categories: [categories[1]!],
+        assignments: {},
+      }),
+    ).toEqual({ kind: "clear" });
+    expect(
+      scopeAfterCategorySave({
+        selection: { kind: "category", categoryId: "work", subcategoryId: "web" },
+        groups,
+        categories,
+        assignments: { b: { categoryId: "work", subcategoryId: null } },
+      }),
+    ).toEqual({ kind: "clear" });
+    expect(
+      scopeAfterCategorySave({
+        selection: { kind: "category", categoryId: "work", subcategoryId: "gone" },
+        groups,
+        categories,
+        assignments,
+      }),
+    ).toEqual({ kind: "clear" });
+  });
+
+  it("leaves an all or custom selection alone", () => {
+    for (const selection of [{ kind: "all" }, { kind: "custom" }] as const) {
+      expect(scopeAfterCategorySave({ selection, groups, categories, assignments })).toEqual({
+        kind: "keep",
+      });
+    }
   });
 });
