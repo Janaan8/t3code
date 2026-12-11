@@ -6,7 +6,7 @@ import type {
   ResolvedKeybindingsConfig,
 } from "@t3tools/contracts";
 import { T, useGT } from "gt-react";
-import { CheckIcon, FolderIcon, FolderPlusIcon, SettingsIcon } from "lucide-react";
+import { CheckIcon, FolderIcon, FolderPlusIcon, LayoutGridIcon, SettingsIcon } from "lucide-react";
 import {
   type KeyboardEvent as ReactKeyboardEvent,
   type MouseEvent as ReactMouseEvent,
@@ -40,6 +40,7 @@ import { TooltipScrollDismissArea } from "../ui/tooltip";
 import { SidebarHeaderIconButton } from "./SidebarThreadHeader";
 
 const ALL_PROJECTS_SCOPE_VALUE = "all";
+const CATEGORIES_SCOPE_ITEM_VALUE = "categories";
 
 const EMPTY_PROJECT_GROUP_MAP: ReadonlyMap<string, SidebarProjectSnapshot> = new Map();
 const EMPTY_STRING_SET: ReadonlySet<string> = new Set();
@@ -76,6 +77,7 @@ export interface SidebarProjectScopeMenuProps {
   readonly onToggleProjectScopeKey: (key: string) => void;
   readonly onOpenProjectSettings: (projectGroup: SidebarProjectSnapshot) => void;
   readonly onOpenAddProject: () => void;
+  readonly onOpenCategories?: () => void;
 }
 
 /**
@@ -94,6 +96,7 @@ export function SidebarProjectScopeMenu({
   onToggleProjectScopeKey,
   onOpenProjectSettings,
   onOpenAddProject,
+  onOpenCategories,
 }: SidebarProjectScopeMenuProps) {
   const gt = useGT();
   const [menuState, dispatchMenu] = useReducer(reduceSidebarProjectScopeMenuState, {
@@ -114,6 +117,7 @@ export function SidebarProjectScopeMenu({
     ADD_PROJECT_SCOPE_ITEM_VALUE,
     ALL_PROJECTS_SCOPE_VALUE,
     ...scopeGroups.map((project) => project.projectKey),
+    ...(onOpenCategories ? [CATEGORIES_SCOPE_ITEM_VALUE] : []),
   ];
   const projectGroupByScopeKey: ReadonlyMap<string, SidebarProjectSnapshot> = hasPopupContent
     ? new Map(scopeGroups.map((project) => [project.projectKey, project] as const))
@@ -140,7 +144,11 @@ export function SidebarProjectScopeMenu({
     !hasPopupContent || normalizedQuery.length === 0
       ? orderedKeys
       : orderedKeys.filter((key) => {
-          if (key === ALL_PROJECTS_SCOPE_VALUE || key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
+          if (
+            key === ALL_PROJECTS_SCOPE_VALUE ||
+            key === ADD_PROJECT_SCOPE_ITEM_VALUE ||
+            key === CATEGORIES_SCOPE_ITEM_VALUE
+          ) {
             return false;
           }
           const project = projectGroupByScopeKey.get(key);
@@ -153,6 +161,7 @@ export function SidebarProjectScopeMenu({
   const labelForKey = (key: string) => {
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) return gt`Add project`;
     if (key === ALL_PROJECTS_SCOPE_VALUE) return gt`All projects`;
+    if (key === CATEGORIES_SCOPE_ITEM_VALUE) return gt`Categories...`;
     return projectGroupByScopeKey.get(key)?.displayName ?? key;
   };
 
@@ -176,6 +185,11 @@ export function SidebarProjectScopeMenu({
     if (key === ADD_PROJECT_SCOPE_ITEM_VALUE) {
       dispatchMenu({ type: "open-changed", open: false });
       onOpenAddProject();
+      return;
+    }
+    if (key === CATEGORIES_SCOPE_ITEM_VALUE) {
+      dispatchMenu({ type: "open-changed", open: false });
+      onOpenCategories?.();
       return;
     }
     if (key === ALL_PROJECTS_SCOPE_VALUE) {
@@ -227,6 +241,7 @@ export function SidebarProjectScopeMenu({
         if (
           key !== ADD_PROJECT_SCOPE_ITEM_VALUE &&
           key !== ALL_PROJECTS_SCOPE_VALUE &&
+          key !== CATEGORIES_SCOPE_ITEM_VALUE &&
           eventDetails.event instanceof MouseEvent &&
           eventDetails.event.shiftKey
         ) {
@@ -356,6 +371,22 @@ export function SidebarProjectScopeMenu({
                   <FolderPlusIcon className="size-4 shrink-0" />
                   <span className="min-w-0 truncate text-sm">{label}</span>
                   {/* Keeps "Add project" as tall as the project rows. */}
+                  <span className="ml-auto size-7 shrink-0 sm:size-6" />
+                </ComboboxItem>
+              );
+            }
+            if (key === CATEGORIES_SCOPE_ITEM_VALUE) {
+              return (
+                <ComboboxItem
+                  key={key}
+                  index={index}
+                  aria-posinset={index + 1}
+                  aria-setsize={filteredKeys.length}
+                  hideIndicator
+                  value={key}
+                >
+                  <LayoutGridIcon className="size-4 shrink-0" />
+                  <span className="min-w-0 truncate text-sm">{label}</span>
                   <span className="ml-auto size-7 shrink-0 sm:size-6" />
                 </ComboboxItem>
               );

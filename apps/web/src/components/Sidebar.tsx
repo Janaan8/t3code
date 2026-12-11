@@ -277,6 +277,8 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
+import { SidebarCategoryBar } from "./sidebar/SidebarCategoryBar";
+import { useSidebarCategoryBar } from "./sidebar/useSidebarCategoryBar";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -1171,6 +1173,15 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keys: persistedProjectScopeKeys,
     settings: projectGroupingSettings,
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
+  });
+  const [_categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const openCategoryDialog = useStableCallback(() => setCategoryDialogOpen(true));
+  const categoryBar = useSidebarCategoryBar({
+    groups: projectGroups,
+    projectScopeKeys: chosenProjectScopeKeys,
+    scopeReady: allProjectSnapshotsReady && allProjectConfigsReady,
+    setProjectScopeKeys,
+    onManage: openCategoryDialog,
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const threads = useQuietThreadShells(isSearchingThreads);
@@ -3450,6 +3461,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         className="min-h-full"
         fixedHeader={
           <SidebarGroup className="z-[1]">
+            <SidebarCategoryBar {...categoryBar} />
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
               projectScope={
@@ -3465,6 +3477,7 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
                   onOpenAddProject={openAddProjectCommandPalette}
+                  onOpenCategories={openCategoryDialog}
                 />
               }
               onNewThread={handleNewThreadClick}
