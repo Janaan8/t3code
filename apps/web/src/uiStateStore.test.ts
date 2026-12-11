@@ -9,14 +9,19 @@ import {
   type PersistedUiState,
   persistState,
   reorderProjects,
+  setSidebarCategoryConfig,
   type UiState,
 } from "./uiStateStore";
+import type { SidebarCategory } from "./sidebarCategories";
 
 function makeUiState(overrides: Partial<UiState> = {}): UiState {
   return {
     projectExpandedById: {},
     projectOrder: [],
     sidebarProjectScopeKeys: [],
+    sidebarCategories: [],
+    sidebarCategoryAssignments: {},
+    sidebarCategoryPreferred: null,
     threadLastVisitedAtById: {},
     defaultAdvertisedEndpointKey: null,
     pullRequestMergeMethod: "merge",
@@ -87,8 +92,79 @@ describe("parsePersistedState", () => {
       },
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
+      sidebarCategories: [],
+      sidebarCategoryAssignments: {},
+      sidebarCategoryPreferred: null,
       pullRequestMergeMethod: "merge",
     });
+  });
+
+  it("loads persisted state without category fields with empty defaults", () => {
+    const parsed = parsePersistedState({ projectOrder: ["a"] });
+
+    expect(parsed.sidebarCategories).toEqual([]);
+    expect(parsed.sidebarCategoryAssignments).toEqual({});
+    expect(parsed.sidebarCategoryPreferred).toBeNull();
+  });
+
+  it("drops malformed categories and dangling assignments on load", () => {
+    const parsed = parsePersistedState({
+      sidebarCategories: [
+        {} as SidebarCategory,
+        { id: "work", name: "Work", icon: null, subcategories: [{ id: "web", name: "Web" }] },
+      ],
+      sidebarCategoryAssignments: {
+        "env:a": { categoryId: "work", subcategoryId: "web" },
+        "env:b": { categoryId: "missing", subcategoryId: null },
+      },
+      sidebarCategoryPreferred: { categoryId: "gone", subcategoryId: null },
+    });
+
+    expect(parsed.sidebarCategories).toEqual([
+      { id: "work", name: "Work", icon: null, subcategories: [{ id: "web", name: "Web" }] },
+    ]);
+    expect(parsed.sidebarCategoryAssignments).toEqual({
+      "env:a": { categoryId: "work", subcategoryId: "web" },
+    });
+    expect(parsed.sidebarCategoryPreferred).toBeNull();
+  });
+});
+
+describe("setSidebarCategoryConfig", () => {
+  const work = {
+    id: "work",
+    name: "Work",
+    icon: null,
+    subcategories: [{ id: "web", name: "Web" }],
+  };
+
+  it("clears a preferred chip whose category was deleted", () => {
+    const state = makeUiState({
+      sidebarCategories: [work],
+      sidebarCategoryAssignments: { "env:a": { categoryId: "work", subcategoryId: "web" } },
+      sidebarCategoryPreferred: { categoryId: "work", subcategoryId: "web" },
+    });
+
+    const next = setSidebarCategoryConfig(state, { categories: [], assignments: {} });
+
+    expect(next.sidebarCategories).toEqual([]);
+    expect(next.sidebarCategoryAssignments).toEqual({});
+    expect(next.sidebarCategoryPreferred).toBeNull();
+  });
+
+  it("keeps a valid preferred chip and returns the same state when nothing changes", () => {
+    const state = makeUiState({
+      sidebarCategories: [work],
+      sidebarCategoryAssignments: { "env:a": { categoryId: "work", subcategoryId: null } },
+      sidebarCategoryPreferred: { categoryId: "work", subcategoryId: "web" },
+    });
+
+    const next = setSidebarCategoryConfig(state, {
+      categories: [work],
+      assignments: { "env:a": { categoryId: "work", subcategoryId: null } },
+    });
+
+    expect(next).toBe(state);
   });
 });
 
@@ -153,10 +229,35 @@ describe("uiStateStore persistence", () => {
       defaultAdvertisedEndpointKey: "desktop-core:lan:http",
       sidebarProjectScopeKeys: [],
       sidebarProjectScopeKey: null,
+      sidebarCategories: [],
+      sidebarCategoryAssignments: {},
+      sidebarCategoryPreferred: null,
       pullRequestMergeMethod: "merge",
     });
     expect(parsePersistedState(persisted)).toEqual({
       ...state,
     });
+  });
+
+  it("round-trips categories, assignments and preferred chip through persist and parse", () => {
+    const state = makeUiState({
+      sidebarCategories: [
+        {
+          id: "work",
+          name: "Work",
+          icon: null,
+          subcategories: [{ id: "web", name: "Web" }],
+        },
+      ],
+      sidebarCategoryAssignments: { "env:a": { categoryId: "work", subcategoryId: "web" } },
+      sidebarCategoryPreferred: { categoryId: "work", subcategoryId: "web" },
+    });
+
+    persistState(state);
+
+    const persisted = JSON.parse(
+      localStorageStub.getItem(PERSISTED_STATE_KEY) ?? "{}",
+    ) as PersistedUiState;
+    expect(parsePersistedState(persisted)).toEqual(state);
   });
 });
