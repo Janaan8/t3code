@@ -9,23 +9,6 @@
   initial-value: 0px;
 }
 
-/* Drives the end fade of horizontal chip rows from the scroll position; no JS or re-render. */
-@property --scroll-end-fade {
-  syntax: "<length>";
-  inherits: false;
-  initial-value: 0px;
-}
-
-@keyframes scroll-end-fade {
-  0%,
-  96% {
-    --scroll-end-fade: 1.5rem;
-  }
-  100% {
-    --scroll-end-fade: 0px;
-  }
-}
-
 @custom-variant dark (&:is(.dark, .dark *));
 @custom-variant light (&:not(.dark, .dark *));
 /* Window Controls Overlay: active when Electron exposes native titlebar control geometry. */
@@ -574,17 +557,6 @@ html[data-mobile-composer-route-transition="true"]::view-transition-old(t3-mobil
   @supports not ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
     background: var(--dropdown-glass-surface) !important;
   }
-}
-
-@utility scroll-end-fade-x {
-  -webkit-mask-image: linear-gradient(
-    to right,
-    black calc(100% - var(--scroll-end-fade)),
-    transparent
-  );
-  mask-image: linear-gradient(to right, black calc(100% - var(--scroll-end-fade)), transparent);
-  animation: scroll-end-fade linear both;
-  animation-timeline: scroll(self inline);
 }
 
 @utility topbar-scroll-fade {

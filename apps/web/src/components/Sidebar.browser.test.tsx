@@ -43,7 +43,6 @@ import { useThreadRouteTarget } from "../hooks/useThreadRouteTarget";
 import { I18nProvider } from "../i18n/I18nProvider";
 import {
   readEnvironmentServerConfigLoaded,
-  useAllEnvironmentProjectSnapshotsReady,
   readThreadShell,
   useProjects,
   useQuietThreadShells,
@@ -386,7 +385,7 @@ describe("sidebar render isolation", () => {
     expect(rowRenders() - beforeOpen, "opening Projects menu re-rendered thread rows").toBe(0);
 
     const mountedOnOpen = document.querySelectorAll('[data-slot="combobox-item"]');
-    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("123");
+    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("122");
     expect(requestedMenuProjectCwds().size).toBeLessThan(mountedOnOpen.length);
 
     // Highlight an early option via keyboard before manually scrolling far away;
@@ -1312,183 +1311,5 @@ describe("sidebar thread group collapse", () => {
     await userEvent.click(heading("snoozed"));
     await expect.element(heading("snoozed")).toHaveAttribute("aria-expanded", "true");
     expect(heading("active").getAttribute("aria-expanded")).toBe("true");
-  });
-});
-
-describe("sidebar categories", () => {
-  const alpha = project("alpha");
-  const beta = project("beta");
-  const alphaKey = "local:/projects/alpha";
-  const betaKey = "local:/projects/beta";
-  const work = { id: "work", name: "Work", icon: null, subcategories: [] };
-
-  function seed(
-    stack: DisposableStack,
-    input: {
-      readonly categories: ReadonlyArray<typeof work>;
-      readonly scopeKeys: ReadonlyArray<string>;
-      readonly extraThreads?: ReadonlyArray<EnvironmentThreadShell>;
-    },
-  ) {
-    const style = document.createElement("style");
-    style.textContent = appCss;
-    document.head.append(style);
-    stack.defer(() => style.remove());
-    const store = useUiStateStore.getState();
-    const previous = {
-      scope: store.sidebarProjectScopeKeys,
-      categories: store.sidebarCategories,
-      assignments: store.sidebarCategoryAssignments,
-      preferred: store.sidebarCategoryPreferred,
-    };
-    stack.defer(() => {
-      const state = useUiStateStore.getState();
-      state.setSidebarCategoryConfig({
-        categories: previous.categories,
-        assignments: previous.assignments,
-      });
-      state.setSidebarCategoryPreferred(previous.preferred);
-      state.setSidebarProjectScopeKeys(previous.scope);
-      vi.mocked(useProjects).mockReset();
-      vi.mocked(useQuietThreadShells).mockReset();
-      vi.mocked(useThreadRouteTarget).mockReset();
-      vi.mocked(useHandleNewThread).mockReset();
-      vi.mocked(useAllEnvironmentProjectSnapshotsReady).mockReset();
-    });
-    store.setSidebarCategoryConfig({
-      categories: input.categories,
-      assignments:
-        input.categories.length > 0
-          ? { [alphaKey]: { categoryId: "work", subcategoryId: null } }
-          : {},
-    });
-    store.setSidebarCategoryPreferred(null);
-    store.setSidebarProjectScopeKeys([...input.scopeKeys]);
-    vi.mocked(useServerConfigs).mockReset();
-
-    const alphaThread = threadShell(alpha.id, 1);
-    const betaThread = threadShell(beta.id, 2);
-    vi.mocked(useProjects).mockReturnValue([alpha, beta]);
-    vi.mocked(useQuietThreadShells).mockReturnValue([
-      alphaThread,
-      betaThread,
-      ...(input.extraThreads ?? []),
-    ]);
-    vi.mocked(useAllEnvironmentProjectSnapshotsReady).mockReturnValue(true);
-    vi.mocked(useThreadRouteTarget).mockReturnValue(null);
-    vi.mocked(useHandleNewThread).mockReturnValue({
-      activeDraftThread: null,
-      activeThread: null,
-      defaultProjectRef: { environmentId: alpha.environmentId, projectId: alpha.id },
-      defaultProjectFallbackReady: true,
-      handleNewThread: vi.fn().mockResolvedValue(null),
-      routeDraftId: null,
-      routeThreadRef: null,
-    });
-  }
-
-  function renderSidebar() {
-    return render(
-      <SidebarProvider>
-        <div className="flex h-[640px] w-72 min-w-0 flex-col overflow-hidden">
-          <Sidebar routeReveal={{ observedKey: null, pendingKey: null }} />
-        </div>
-      </SidebarProvider>,
-    );
-  }
-
-  it("category chip narrows the thread list to its projects", async () => {
-    using stack = new DisposableStack();
-    seed(stack, { categories: [work], scopeKeys: [] });
-    await using screen = await renderSidebar();
-    await expect.element(screen.getByText("Thread 2").first()).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Work", exact: true }));
-
-    await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
-    await expect.element(screen.getByText("Thread 2")).not.toBeInTheDocument();
-    expect(useUiStateStore.getState().sidebarProjectScopeKeys).toEqual([alphaKey]);
-    expect(useUiStateStore.getState().sidebarCategoryPreferred).toEqual({
-      categoryId: "work",
-      subcategoryId: null,
-    });
-  });
-
-  it("All restores every project's threads", async () => {
-    using stack = new DisposableStack();
-    seed(stack, { categories: [work], scopeKeys: [alphaKey] });
-    await using screen = await renderSidebar();
-    await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
-    await expect.element(screen.getByText("Thread 2")).not.toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "All projects", exact: true }));
-
-    await expect.element(screen.getByText("Thread 2").first()).toBeInTheDocument();
-    await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
-    expect(useUiStateStore.getState().sidebarProjectScopeKeys).toEqual([]);
-    expect(useUiStateStore.getState().sidebarCategoryPreferred).toBeNull();
-  });
-
-  it("scope picked in the project menu leaves no category chip active", async () => {
-    using stack = new DisposableStack();
-    seed(stack, { categories: [work], scopeKeys: [alphaKey] });
-    await using screen = await renderSidebar();
-    await expect
-      .element(screen.getByRole("button", { name: "Work", exact: true }))
-      .toHaveAttribute("aria-pressed", "true");
-
-    await userEvent.click(screen.getByRole("combobox", { name: /^Projects/ }));
-    await userEvent.click(page.getByRole("option", { name: "beta" }));
-
-    await expect.element(screen.getByText("Thread 2").first()).toBeInTheDocument();
-    expect(useUiStateStore.getState().sidebarProjectScopeKeys).toEqual([betaKey]);
-    await expect
-      .element(screen.getByRole("button", { name: "Work", exact: true }))
-      .toHaveAttribute("aria-pressed", "false");
-    await expect
-      .element(screen.getByRole("button", { name: "All projects", exact: true }))
-      .toHaveAttribute("aria-pressed", "false");
-  });
-
-  it("threads without a project are hidden while a category is active", async () => {
-    using stack = new DisposableStack();
-    const orphan = makeThreadFixture({
-      environmentId: alpha.environmentId,
-      id: ThreadId.make("thread-orphan"),
-      projectId: ProjectId.make("missing"),
-      title: "Orphan thread",
-    });
-    seed(stack, { categories: [work], scopeKeys: [], extraThreads: [orphan] });
-    await using screen = await renderSidebar();
-    await expect.element(screen.getByText("Orphan thread").first()).toBeInTheDocument();
-
-    await userEvent.click(screen.getByRole("button", { name: "Work", exact: true }));
-
-    await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
-    await expect.element(screen.getByText("Orphan thread")).not.toBeInTheDocument();
-  });
-
-  it("no category bar is rendered when no categories exist", async () => {
-    using stack = new DisposableStack();
-    seed(stack, { categories: [], scopeKeys: [] });
-    await using screen = await renderSidebar();
-    await expect.element(screen.getByText("Thread 1").first()).toBeInTheDocument();
-
-    expect(screen.container.querySelector('[aria-label="Categories"]')).toBeNull();
-    expect(screen.container.querySelector('[aria-label="Manage categories"]')).toBeNull();
-  });
-
-  it("no category chip is active before project snapshots are ready", async () => {
-    using stack = new DisposableStack();
-    seed(stack, { categories: [work], scopeKeys: [alphaKey] });
-    vi.mocked(useAllEnvironmentProjectSnapshotsReady).mockReturnValue(false);
-    await using screen = await renderSidebar();
-
-    await expect
-      .element(screen.getByRole("button", { name: "Work", exact: true }))
-      .toHaveAttribute("aria-pressed", "false");
-    await expect
-      .element(screen.getByRole("button", { name: "All projects", exact: true }))
-      .toHaveAttribute("aria-pressed", "false");
   });
 });

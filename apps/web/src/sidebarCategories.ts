@@ -170,7 +170,8 @@ export function resolveSidebarCategorySelection(input: {
 }): SidebarCategorySelection {
   if (input.projectScopeKeys.length === 0) return { kind: "all" };
   if (!input.scopeReady) return { kind: "custom" };
-  const scope = new Set(input.projectScopeKeys);
+  const loadedKeys = new Set(input.groups.map((group) => group.projectKey));
+  const scope = new Set(input.projectScopeKeys.filter((key) => loadedKeys.has(key)));
   const matches: Array<{ categoryId: string; subcategoryId: string | null }> = [];
   const subMatches: Array<{ categoryId: string; subcategoryId: string | null }> = [];
   for (const category of input.categories) {
@@ -206,12 +207,32 @@ export function resolveSidebarCategorySelection(input: {
 export function pruneSidebarCategoryAssignments(input: {
   readonly assignments: SidebarCategoryAssignments;
   readonly categories: ReadonlyArray<SidebarCategory>;
-  readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
 }): Record<string, SidebarCategoryAssignment> {
-  const keys = new Set(assignableProjectGroups(input.groups).map((group) => group.projectKey));
-  return Object.fromEntries(
-    Object.entries(sanitizeSidebarCategoryAssignments(input.assignments, input.categories)).filter(
-      ([key]) => keys.has(key),
-    ),
-  );
+  return sanitizeSidebarCategoryAssignments(input.assignments, input.categories);
+}
+
+export type SidebarCategorySelectAction =
+  | { readonly kind: "ignore" }
+  | { readonly kind: "clear" }
+  | {
+      readonly kind: "scope";
+      readonly keys: string[];
+      readonly preferred: { categoryId: string; subcategoryId: string | null };
+    };
+
+export function categorySelectAction(input: {
+  readonly scopeReady: boolean;
+  readonly target: { categoryId: string; subcategoryId: string | null } | null;
+  readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
+  readonly assignments: SidebarCategoryAssignments;
+}): SidebarCategorySelectAction {
+  if (!input.scopeReady) return { kind: "ignore" };
+  if (input.target === null) return { kind: "clear" };
+  const keys = categoryChipScopeKeys({
+    groups: input.groups,
+    assignments: input.assignments,
+    categoryId: input.target.categoryId,
+    subcategoryId: input.target.subcategoryId,
+  });
+  return keys === null ? { kind: "ignore" } : { kind: "scope", keys, preferred: input.target };
 }

@@ -4,14 +4,6 @@ import * as Schema from "effect/Schema";
 import { create } from "zustand";
 import { normalizeProjectPathForComparison } from "@t3tools/client-runtime/state/projects";
 
-import {
-  sanitizeSidebarCategories,
-  sanitizeSidebarCategoryAssignments,
-  type SidebarCategory,
-  type SidebarCategoryAssignment,
-  type SidebarCategoryAssignments,
-} from "./sidebarCategories";
-
 export const PERSISTED_STATE_KEY = "t3code:ui-state:v1";
 const LEGACY_PERSISTED_STATE_KEYS = [
   "t3code:renderer-state:v8",
@@ -26,11 +18,6 @@ const LEGACY_PERSISTED_STATE_KEYS = [
   "codething:renderer-state:v1",
 ] as const;
 
-export interface SidebarCategoryPreferred {
-  categoryId: string;
-  subcategoryId: string | null;
-}
-
 export interface PersistedUiState {
   projectExpandedById?: Record<string, boolean>;
   projectOrder?: string[];
@@ -41,9 +28,6 @@ export interface PersistedUiState {
   defaultAdvertisedEndpointKey?: string | null;
   sidebarProjectScopeKey?: string | null;
   sidebarProjectScopeKeys?: string[];
-  sidebarCategories?: SidebarCategory[];
-  sidebarCategoryAssignments?: Record<string, SidebarCategoryAssignment>;
-  sidebarCategoryPreferred?: SidebarCategoryPreferred | null;
   pullRequestMergeMethod?: string;
 }
 
@@ -51,9 +35,6 @@ export interface UiProjectState {
   projectExpandedById: Record<string, boolean>;
   projectOrder: string[];
   sidebarProjectScopeKeys: string[];
-  sidebarCategories: SidebarCategory[];
-  sidebarCategoryAssignments: Record<string, SidebarCategoryAssignment>;
-  sidebarCategoryPreferred: SidebarCategoryPreferred | null;
 }
 
 export interface UiThreadState {
@@ -75,9 +56,6 @@ const initialState: UiState = {
   projectExpandedById: {},
   projectOrder: [],
   sidebarProjectScopeKeys: [],
-  sidebarCategories: [],
-  sidebarCategoryAssignments: {},
-  sidebarCategoryPreferred: null,
   threadLastVisitedAtById: {},
   defaultAdvertisedEndpointKey: null,
   pullRequestMergeMethod: "merge",
@@ -134,26 +112,6 @@ function sanitizeTimestampRecord(value: unknown): Record<string, string> {
   );
 }
 
-function sanitizeCategoryPreferred(
-  value: unknown,
-  categories: ReadonlyArray<SidebarCategory>,
-): SidebarCategoryPreferred | null {
-  if (!value || typeof value !== "object") {
-    return null;
-  }
-  const { categoryId, subcategoryId } = value as Record<string, unknown>;
-  const category = categories.find((candidate) => candidate.id === categoryId);
-  if (!category) {
-    return null;
-  }
-  if (subcategoryId === null || subcategoryId === undefined) {
-    return { categoryId: category.id, subcategoryId: null };
-  }
-  return category.subcategories.some((sub) => sub.id === subcategoryId)
-    ? { categoryId: category.id, subcategoryId: subcategoryId as string }
-    : null;
-}
-
 export function parsePersistedState(parsed: PersistedUiState): UiState {
   const projectExpandedById =
     parsed.projectExpandedById === undefined
@@ -178,8 +136,6 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
       ? sanitizeStringArray(parsed.projectOrderCwds).map(legacyProjectCwdPreferenceKey)
       : sanitizeStringArray(parsed.projectOrder);
 
-  const sidebarCategories = sanitizeSidebarCategories(parsed.sidebarCategories);
-
   return {
     projectExpandedById,
     projectOrder,
@@ -187,15 +143,6 @@ export function parsePersistedState(parsed: PersistedUiState): UiState {
     defaultAdvertisedEndpointKey: sanitizeOptionalKey(parsed.defaultAdvertisedEndpointKey),
     sidebarProjectScopeKeys: sanitizeStringArray(
       parsed.sidebarProjectScopeKeys ?? [parsed.sidebarProjectScopeKey],
-    ),
-    sidebarCategories,
-    sidebarCategoryAssignments: sanitizeSidebarCategoryAssignments(
-      parsed.sidebarCategoryAssignments,
-      sidebarCategories,
-    ),
-    sidebarCategoryPreferred: sanitizeCategoryPreferred(
-      parsed.sidebarCategoryPreferred,
-      sidebarCategories,
     ),
     pullRequestMergeMethod: isPullRequestMergeMethod(parsed.pullRequestMergeMethod)
       ? parsed.pullRequestMergeMethod
@@ -243,9 +190,6 @@ export function persistState(state: UiState): void {
           state.sidebarProjectScopeKeys.length === 1
             ? (state.sidebarProjectScopeKeys[0] ?? null)
             : null,
-        sidebarCategories: state.sidebarCategories,
-        sidebarCategoryAssignments: state.sidebarCategoryAssignments,
-        sidebarCategoryPreferred: state.sidebarCategoryPreferred,
         pullRequestMergeMethod: state.pullRequestMergeMethod,
       } satisfies PersistedUiState),
     );
@@ -331,45 +275,6 @@ function setSidebarProjectScopeKeys(state: UiState, projectKeys: readonly string
     ...state,
     sidebarProjectScopeKeys: nextKeys,
   };
-}
-
-export function setSidebarCategoryConfig(
-  state: UiState,
-  input: {
-    categories: ReadonlyArray<SidebarCategory>;
-    assignments: SidebarCategoryAssignments;
-  },
-): UiState {
-  const categories = sanitizeSidebarCategories(input.categories);
-  const assignments = sanitizeSidebarCategoryAssignments(input.assignments, categories);
-  const preferred = sanitizeCategoryPreferred(state.sidebarCategoryPreferred, categories);
-  if (
-    JSON.stringify(categories) === JSON.stringify(state.sidebarCategories) &&
-    JSON.stringify(assignments) === JSON.stringify(state.sidebarCategoryAssignments) &&
-    JSON.stringify(preferred) === JSON.stringify(state.sidebarCategoryPreferred)
-  ) {
-    return state;
-  }
-  return {
-    ...state,
-    sidebarCategories: categories,
-    sidebarCategoryAssignments: assignments,
-    sidebarCategoryPreferred: preferred,
-  };
-}
-
-function setSidebarCategoryPreferred(
-  state: UiState,
-  value: SidebarCategoryPreferred | null,
-): UiState {
-  const preferred = sanitizeCategoryPreferred(value, state.sidebarCategories);
-  if (
-    preferred?.categoryId === state.sidebarCategoryPreferred?.categoryId &&
-    preferred?.subcategoryId === state.sidebarCategoryPreferred?.subcategoryId
-  ) {
-    return state;
-  }
-  return { ...state, sidebarCategoryPreferred: preferred };
 }
 
 function setPullRequestMergeMethod(state: UiState, method: PullRequestMergeMethod): UiState {
@@ -460,11 +365,6 @@ interface UiStateStore extends UiState {
   markThreadUnread: (threadId: string, latestTurnCompletedAt: string | null | undefined) => void;
   setDefaultAdvertisedEndpointKey: (key: string | null) => void;
   setSidebarProjectScopeKeys: (projectKeys: readonly string[]) => void;
-  setSidebarCategoryConfig: (input: {
-    categories: ReadonlyArray<SidebarCategory>;
-    assignments: SidebarCategoryAssignments;
-  }) => void;
-  setSidebarCategoryPreferred: (value: SidebarCategoryPreferred | null) => void;
   setPullRequestMergeMethod: (method: PullRequestMergeMethod) => void;
   setProjectExpanded: (projectIds: string | readonly string[], expanded: boolean) => void;
   reorderProjects: (
@@ -484,8 +384,6 @@ export const useUiStateStore = create<UiStateStore>((set) => ({
     set((state) => setDefaultAdvertisedEndpointKey(state, key)),
   setSidebarProjectScopeKeys: (projectKeys) =>
     set((state) => setSidebarProjectScopeKeys(state, projectKeys)),
-  setSidebarCategoryConfig: (input) => set((state) => setSidebarCategoryConfig(state, input)),
-  setSidebarCategoryPreferred: (value) => set((state) => setSidebarCategoryPreferred(state, value)),
   setPullRequestMergeMethod: (method) => set((state) => setPullRequestMergeMethod(state, method)),
   setProjectExpanded: (projectIds, expanded) =>
     set((state) => setProjectExpanded(state, projectIds, expanded)),

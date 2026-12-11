@@ -82,8 +82,6 @@ import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/th
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import {
   memo,
-  lazy,
-  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -279,9 +277,7 @@ import { isSidebarUtilityPage } from "./sidebar/mainAppLocation";
 import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
-import { SidebarCategoryBar } from "./sidebar/SidebarCategoryBar";
-import { scopeAfterCategorySave } from "../sidebarCategories";
-import { useSidebarCategoryBar } from "./sidebar/useSidebarCategoryBar";
+import { SidebarCategories } from "./sidebar/SidebarCategories";
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -310,12 +306,6 @@ import {
   SidebarSectionHeader,
   SidebarSectionPlaceholder,
 } from "./sidebar/SidebarListMarkers";
-
-const SidebarCategoryDialog = lazy(() =>
-  import("./sidebar/SidebarCategoryDialog").then((module) => ({
-    default: module.SidebarCategoryDialog,
-  })),
-);
 
 declare module "@tanstack/react-router" {
   interface HistoryState {
@@ -1182,17 +1172,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     keys: persistedProjectScopeKeys,
     settings: projectGroupingSettings,
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
-  });
-  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
-  const openCategoryDialog = useStableCallback(() => setCategoryDialogOpen(true));
-  const categoryAssignments = useUiStateStore((store) => store.sidebarCategoryAssignments);
-  const setSidebarCategoryConfig = useUiStateStore((store) => store.setSidebarCategoryConfig);
-  const categoryBar = useSidebarCategoryBar({
-    groups: projectGroups,
-    projectScopeKeys: chosenProjectScopeKeys,
-    scopeReady: allProjectSnapshotsReady && allProjectConfigsReady,
-    setProjectScopeKeys,
-    onManage: openCategoryDialog,
   });
   const isSearchingThreads = threadSearchQuery.trim().length > 0;
   const threads = useQuietThreadShells(isSearchingThreads);
@@ -3472,7 +3451,11 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         className="min-h-full"
         fixedHeader={
           <SidebarGroup className="z-[1]">
-            <SidebarCategoryBar {...categoryBar} />
+            <SidebarCategories
+              groups={projectGroups}
+              projectScopeKeys={chosenProjectScopeKeys}
+              setProjectScopeKeys={setProjectScopeKeys}
+            />
             <SidebarThreadHeader
               hasProjects={projectGroups.length > 0}
               projectScope={
@@ -3488,7 +3471,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
                   onToggleProjectScopeKey={toggleProjectScopeKey}
                   onOpenProjectSettings={openProjectSettings}
                   onOpenAddProject={openAddProjectCommandPalette}
-                  onOpenCategories={openCategoryDialog}
                 />
               }
               onNewThread={handleNewThreadClick}
@@ -4134,28 +4116,6 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         </SidebarGroup>
       </SidebarContent>
       <SidebarChromeFooter />
-      {categoryDialogOpen ? (
-        <Suspense fallback={null}>
-          <SidebarCategoryDialog
-            open
-            onOpenChange={setCategoryDialogOpen}
-            categories={categoryBar.categories}
-            assignments={categoryAssignments}
-            groups={projectGroups}
-            onSave={(next) => {
-              setSidebarCategoryConfig(next);
-              const outcome = scopeAfterCategorySave({
-                selection: categoryBar.selection,
-                groups: projectGroups,
-                categories: next.categories,
-                assignments: next.assignments,
-              });
-              if (outcome.kind === "clear") setProjectScopeKeys([]);
-              else if (outcome.kind === "set") setProjectScopeKeys(outcome.keys);
-            }}
-          />
-        </Suspense>
-      ) : null}
     </SidebarFolderDrop>
   );
 }

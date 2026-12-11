@@ -1,6 +1,6 @@
 import type { ProjectIconOverride } from "@t3tools/contracts";
 import { EnvironmentId } from "@t3tools/contracts";
-import { useGT } from "gt-react";
+import { T, useGT } from "gt-react";
 import { LayoutGridIcon, Settings2Icon } from "lucide-react";
 import { createElement, lazy, Suspense, type ReactElement } from "react";
 
@@ -17,6 +17,7 @@ import { ProjectMonogram } from "../ProjectMonogram";
 import { Button } from "../ui/button";
 import { SharedTooltipTrigger } from "../ui/shared-tooltip";
 import { ToggleGroup, ToggleGroupItem } from "../ui/toggle-group";
+import "./SidebarCategoryBar.css";
 
 const ALL_VALUE = "__all__";
 const ICON_PROJECT_ENVIRONMENT = EnvironmentId.make("sidebar-category-icon");
@@ -215,7 +216,16 @@ export function SidebarCategoryBar(props: {
 }): ReactElement | null {
   const gt = useGT();
   const { categories, selection, projectKeysFor, onSelect, onManage } = props;
-  if (categories.length === 0) return null;
+  if (categories.length === 0) {
+    return (
+      <div className="flex h-7 items-center">
+        <Button type="button" size="compact" variant="ghost-muted" onClick={onManage}>
+          <LayoutGridIcon />
+          <T>Add categories</T>
+        </Button>
+      </div>
+    );
+  }
 
   const activeCategory =
     selection.kind === "category"
@@ -228,7 +238,8 @@ export function SidebarCategoryBar(props: {
       <div className="flex items-center gap-1">
         <div
           data-testid="sidebar-category-scroll"
-          className="scroll-end-fade-x [scrollbar-width:none] min-w-0 flex-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
+          data-category-scroll-fade=""
+          className="[scrollbar-width:none] min-w-0 flex-1 overflow-x-auto [&::-webkit-scrollbar]:hidden"
         >
           <ToggleGroup
             variant="default"

@@ -1,0 +1,27 @@
+/* Drives the end fade of horizontal chip rows from the scroll position; no JS or re-render. */
+@property --scroll-end-fade {
+  syntax: "<length>";
+  inherits: false;
+  initial-value: 0px;
+}
+
+@keyframes scroll-end-fade {
+  0%,
+  96% {
+    --scroll-end-fade: 1.5rem;
+  }
+  100% {
+    --scroll-end-fade: 0px;
+  }
+}
+
+[data-category-scroll-fade] {
+  -webkit-mask-image: linear-gradient(
+    to right,
+    black calc(100% - var(--scroll-end-fade)),
+    transparent
+  );
+  mask-image: linear-gradient(to right, black calc(100% - var(--scroll-end-fade)), transparent);
+  animation: scroll-end-fade linear both;
+  animation-timeline: scroll(self inline);
+}

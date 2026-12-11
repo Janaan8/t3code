@@ -2,6 +2,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import {
   assignableProjectGroups,
+  categorySelectAction,
   categoryProjectKeys,
   categoryChipScopeKeys,
   pruneSidebarCategoryAssignments,
@@ -114,6 +115,15 @@ describe("resolveSidebarCategorySelection", () => {
     });
   });
 
+  it("selection ignores scope keys that match no loaded group", () => {
+    expect(
+      resolveSidebarCategorySelection({ ...base, projectScopeKeys: ["a", "b", "offline"] }),
+    ).toEqual({ kind: "category", categoryId: "work", subcategoryId: null });
+    expect(resolveSidebarCategorySelection({ ...base, projectScopeKeys: ["offline"] })).toEqual({
+      kind: "custom",
+    });
+  });
+
   it("selection is custom for a hand-picked scope", () => {
     expect(resolveSidebarCategorySelection({ ...base, projectScopeKeys: ["a", "c"] })).toEqual({
       kind: "custom",
@@ -200,22 +210,58 @@ describe("sanitizers", () => {
 });
 
 describe("pruneSidebarCategoryAssignments", () => {
-  it("prune drops assignments for deleted projects and the scratch project", () => {
+  it("prune keeps assignments for projects that are not loaded and drops dead categories", () => {
     const result = pruneSidebarCategoryAssignments({
       categories,
-      groups: [group("a"), group("s", { isScratch: true }), group("z", { archived: true })],
       assignments: {
         a: { categoryId: "work", subcategoryId: "web" },
-        s: { categoryId: "work", subcategoryId: null },
-        z: { categoryId: "home", subcategoryId: null },
-        gone: { categoryId: "home", subcategoryId: null },
+        offline: { categoryId: "home", subcategoryId: null },
+        staleSub: { categoryId: "work", subcategoryId: "deleted" },
         bad: { categoryId: "deleted", subcategoryId: null },
       },
     });
     expect(result).toEqual({
       a: { categoryId: "work", subcategoryId: "web" },
-      z: { categoryId: "home", subcategoryId: null },
+      offline: { categoryId: "home", subcategoryId: null },
+      staleSub: { categoryId: "work", subcategoryId: null },
     });
+  });
+});
+
+describe("categorySelectAction", () => {
+  const groups = [group("a"), group("b")];
+  const assignments = { a: { categoryId: "work", subcategoryId: null } };
+  const target = { categoryId: "work", subcategoryId: null };
+
+  it("ignores clicks while the scope is not ready", () => {
+    expect(categorySelectAction({ scopeReady: false, target, groups, assignments })).toEqual({
+      kind: "ignore",
+    });
+    expect(categorySelectAction({ scopeReady: false, target: null, groups, assignments })).toEqual({
+      kind: "ignore",
+    });
+  });
+
+  it("clears for All and scopes to the category's keys when ready", () => {
+    expect(categorySelectAction({ scopeReady: true, target: null, groups, assignments })).toEqual({
+      kind: "clear",
+    });
+    expect(categorySelectAction({ scopeReady: true, target, groups, assignments })).toEqual({
+      kind: "scope",
+      keys: ["a"],
+      preferred: target,
+    });
+  });
+
+  it("ignores a category without projects", () => {
+    expect(
+      categorySelectAction({
+        scopeReady: true,
+        target: { categoryId: "home", subcategoryId: null },
+        groups,
+        assignments,
+      }),
+    ).toEqual({ kind: "ignore" });
   });
 });
 

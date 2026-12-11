@@ -143,13 +143,37 @@ describe("SidebarCategoryDialog", () => {
     });
   });
 
-  it("drops categories saved with an empty name", async () => {
+  it("disables save while a category has no name", async () => {
     const { ui, onSave } = setup({ categories: [home] });
     await using screen = await render(ui);
+    await expect.element(screen.getByRole("button", { name: "Save" })).toBeEnabled();
     await userEvent.click(screen.getByRole("button", { name: "Add category" }));
     await userEvent.fill(screen.getByRole("textbox", { name: "Category name" }).nth(1), "   ");
+    await expect.element(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    await userEvent.fill(screen.getByRole("textbox", { name: "Category name" }).nth(1), "Work");
+    await expect.element(screen.getByRole("button", { name: "Save" })).toBeEnabled();
+    expect(onSave).not.toHaveBeenCalled();
+  });
+
+  it("keeps assignments of projects that are not loaded", async () => {
+    const { ui, onSave } = setup({
+      categories: [work, home],
+      assignments: {
+        alpha: { categoryId: "home", subcategoryId: null },
+        offline: { categoryId: "work", subcategoryId: "web" },
+      },
+    });
+    await using screen = await render(ui);
+    await userEvent.click(screen.getByRole("combobox", { name: "Category for Alpha" }));
+    await userEvent.click(screen.getByRole("option", { name: "Work" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
-    expect(onSave).toHaveBeenCalledWith({ categories: [home], assignments: {} });
+    expect(onSave).toHaveBeenCalledWith({
+      categories: [work, home],
+      assignments: {
+        alpha: { categoryId: "work", subcategoryId: null },
+        offline: { categoryId: "work", subcategoryId: "web" },
+      },
+    });
   });
 
   it("does not list the scratch project", async () => {

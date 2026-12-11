@@ -94,6 +94,7 @@ function SidebarCategoryDialogBody({
   const [iconCategoryId, setIconCategoryId] = useState<string | null>(null);
   const projects = assignableProjectGroups(groups);
   const iconCategory = draft.find((category) => category.id === iconCategoryId);
+  const hasUnnamedCategory = draft.some((category) => category.name.trim().length === 0);
 
   const updateCategory = (id: string, update: (category: SidebarCategory) => SidebarCategory) =>
     setDraft((current) => current.map((entry) => (entry.id === id ? update(entry) : entry)));
@@ -151,7 +152,6 @@ function SidebarCategoryDialogBody({
       assignments: pruneSidebarCategoryAssignments({
         assignments: draftAssignments,
         categories: cleaned,
-        groups,
       }),
     });
     onClose();
@@ -400,7 +400,7 @@ function SidebarCategoryDialogBody({
         <Button type="button" variant="outline" onClick={onClose}>
           <T>Cancel</T>
         </Button>
-        <Button type="button" onClick={save}>
+        <Button type="button" disabled={hasUnnamedCategory} onClick={save}>
           <T>Save</T>
         </Button>
       </DialogFooter>

@@ -1,12 +1,12 @@
 import {
-  categoryChipScopeKeys,
   categoryProjectKeys,
+  categorySelectAction,
   resolveSidebarCategorySelection,
   type SidebarCategory,
   type SidebarCategorySelection,
 } from "../../sidebarCategories";
+import { useSidebarCategoryStore } from "../../sidebarCategoryStore";
 import type { SidebarProjectSnapshot } from "../../sidebarProjectGrouping";
-import { useUiStateStore } from "../../uiStateStore";
 
 export function useSidebarCategoryBar(input: {
   readonly groups: ReadonlyArray<SidebarProjectSnapshot>;
@@ -25,10 +25,10 @@ export function useSidebarCategoryBar(input: {
   readonly onManage: () => void;
 } {
   const { groups, projectScopeKeys, scopeReady, setProjectScopeKeys, onManage } = input;
-  const categories = useUiStateStore((store) => store.sidebarCategories);
-  const assignments = useUiStateStore((store) => store.sidebarCategoryAssignments);
-  const preferred = useUiStateStore((store) => store.sidebarCategoryPreferred);
-  const setPreferred = useUiStateStore((store) => store.setSidebarCategoryPreferred);
+  const categories = useSidebarCategoryStore((store) => store.sidebarCategories);
+  const assignments = useSidebarCategoryStore((store) => store.sidebarCategoryAssignments);
+  const preferred = useSidebarCategoryStore((store) => store.sidebarCategoryPreferred);
+  const setPreferred = useSidebarCategoryStore((store) => store.setSidebarCategoryPreferred);
 
   const selection = resolveSidebarCategorySelection({
     groups,
@@ -43,20 +43,15 @@ export function useSidebarCategoryBar(input: {
     categoryProjectKeys({ groups, assignments, categoryId, subcategoryId });
 
   const onSelect = (target: { categoryId: string; subcategoryId: string | null } | null) => {
-    if (target === null) {
+    const action = categorySelectAction({ scopeReady, target, groups, assignments });
+    if (action.kind === "ignore") return;
+    if (action.kind === "clear") {
       setProjectScopeKeys([]);
       setPreferred(null);
       return;
     }
-    const keys = categoryChipScopeKeys({
-      groups,
-      assignments,
-      categoryId: target.categoryId,
-      subcategoryId: target.subcategoryId,
-    });
-    if (keys === null) return;
-    setPreferred(target);
-    setProjectScopeKeys(keys);
+    setPreferred(action.preferred);
+    setProjectScopeKeys(action.keys);
   };
 
   return { categories, selection, projectKeysFor, onSelect, onManage };

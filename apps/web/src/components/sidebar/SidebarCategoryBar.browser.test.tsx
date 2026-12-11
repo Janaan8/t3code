@@ -58,17 +58,21 @@ describe("SidebarCategoryBar", () => {
     expect(scroller?.contains(screen.container.querySelector("[aria-label='J-Band']"))).toBe(true);
   });
 
-  it("renders nothing without categories", async () => {
+  it("offers to add categories when none exist", async () => {
+    const onManage = vi.fn();
     await using screen = await render(
       <SidebarCategoryBar
         categories={[]}
         selection={{ kind: "all" }}
         projectKeysFor={() => []}
         onSelect={vi.fn()}
-        onManage={vi.fn()}
+        onManage={onManage}
       />,
     );
-    expect(screen.container.querySelector("button")).toBeNull();
+    expect(screen.container.querySelectorAll("button")).toHaveLength(1);
+    expect(screen.container.querySelector("[aria-label='Categories']")).toBeNull();
+    await userEvent.click(screen.getByRole("button", { name: "Add categories" }));
+    expect(onManage).toHaveBeenCalledOnce();
   });
 
   it("marks All pressed for the all selection and no chip for custom", async () => {
