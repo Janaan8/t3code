@@ -8,7 +8,7 @@
 @keyframes scroll-end-fade {
   0%,
   96% {
-    --scroll-end-fade: 1.5rem;
+    --scroll-end-fade: 1rem;
   }
   100% {
     --scroll-end-fade: 0px;

@@ -178,3 +178,33 @@ describe("SidebarCategories", () => {
     expect(setScope).not.toHaveBeenCalled();
   });
 });
+
+describe("SidebarCategoriesView while the sidebar loads", () => {
+  it("shows the stored category active once groups and readiness arrive, writing nothing meanwhile", async () => {
+    using stack = new DisposableStack();
+    seed(stack, [work]);
+    const setScope = vi.fn();
+    const view = (input: {
+      groups: ReadonlyArray<SidebarProjectSnapshot>;
+      scopeReady: boolean;
+    }) => (
+      <SidebarCategoriesView
+        groups={input.groups}
+        projectScopeKeys={[alphaKey]}
+        scopeReady={input.scopeReady}
+        setProjectScopeKeys={setScope}
+      />
+    );
+    await using screen = await render(view({ groups: [], scopeReady: false }));
+    const workChip = screen.getByRole("button", { name: "Work", exact: true });
+
+    await screen.rerender(view({ groups: [], scopeReady: true }));
+    await expect.element(workChip).toHaveAttribute("aria-pressed", "false");
+    await screen.rerender(view({ groups: [group(betaKey, "beta")], scopeReady: true }));
+    await expect.element(workChip).toHaveAttribute("aria-pressed", "false");
+    await screen.rerender(view({ groups, scopeReady: true }));
+
+    await expect.element(workChip).toHaveAttribute("aria-pressed", "true");
+    expect(setScope).not.toHaveBeenCalled();
+  });
+});

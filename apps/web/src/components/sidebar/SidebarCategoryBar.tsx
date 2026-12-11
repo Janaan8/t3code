@@ -122,7 +122,7 @@ function Chip({
       side="bottom"
       disabled={showLabel}
     >
-      {children}
+      <span className={cn("flex", showLabel && "ml-[5px]")}>{children}</span>
       {showLabel ? <span className="max-w-32 truncate">{label}</span> : null}
     </SharedTooltipTrigger>
   );
@@ -143,64 +143,55 @@ function SubcategoryRow({
   readonly onSelect: (target: CategoryTarget) => void;
 }) {
   const gt = useGT();
-  const value = subcategoryId ?? ALL_VALUE;
   return (
     <div className="[scrollbar-width:none] overflow-x-auto [&::-webkit-scrollbar]:hidden">
-      <ToggleGroup
-        variant="default"
-        aria-label={gt`Subcategories`}
-        value={[value]}
-        onValueChange={(next: ReadonlyArray<string>) => {
-          const picked = next.find((entry) => entry !== value);
-          if (picked === undefined) return;
-          onSelect({
-            categoryId: category.id,
-            subcategoryId: picked === ALL_VALUE ? null : picked,
-          });
-        }}
-      >
+      <div role="group" aria-label={gt`Subcategories`} className="flex w-fit gap-0.5">
         <SubcategoryChip
-          value={ALL_VALUE}
           label={gt`All`}
           accessibleName={gt`All in ${{ name: category.name }}`}
+          pressed={subcategoryId === null}
           disabled={projectKeysFor(category.id, null).length === 0}
+          onPress={() => onSelect({ categoryId: category.id, subcategoryId: null })}
         />
         {category.subcategories.map((sub: SidebarSubcategory) => (
           <SubcategoryChip
             key={sub.id}
-            value={sub.id}
             label={sub.name}
             accessibleName={sub.name}
+            pressed={subcategoryId === sub.id}
             disabled={projectKeysFor(category.id, sub.id).length === 0}
+            onPress={() => onSelect({ categoryId: category.id, subcategoryId: sub.id })}
           />
         ))}
-      </ToggleGroup>
+      </div>
     </div>
   );
 }
 
 function SubcategoryChip({
-  value,
   label,
   accessibleName,
+  pressed,
   disabled,
+  onPress,
 }: {
-  readonly value: string;
   readonly label: string;
   readonly accessibleName: string;
+  readonly pressed: boolean;
   readonly disabled: boolean;
+  readonly onPress: () => void;
 }) {
   return (
-    <ToggleGroupItem
-      value={value}
-      size="compact"
-      variant="ghost"
-      disabled={disabled}
+    <button
+      type="button"
       aria-label={accessibleName}
-      className="shrink-0"
+      aria-pressed={pressed}
+      disabled={disabled}
+      onClick={pressed ? undefined : onPress}
+      className="inline-flex h-6 shrink-0 cursor-pointer items-center rounded-md px-2 text-xs font-normal whitespace-nowrap text-muted-foreground outline-none transition-colors hover:bg-accent hover:text-foreground focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring aria-pressed:bg-(--contrast-accent) aria-pressed:text-foreground disabled:pointer-events-none disabled:opacity-64"
     >
       <span className="max-w-32 truncate">{label}</span>
-    </ToggleGroupItem>
+    </button>
   );
 }
 
@@ -218,7 +209,7 @@ export function SidebarCategoryBar(props: {
   const { categories, selection, projectKeysFor, onSelect, onManage } = props;
   if (categories.length === 0) {
     return (
-      <div className="flex h-7 items-center">
+      <div className="mb-1 flex h-7 items-center pl-0.5">
         <Button type="button" size="compact" variant="ghost-muted" onClick={onManage}>
           <LayoutGridIcon />
           <T>Add categories</T>
@@ -234,7 +225,7 @@ export function SidebarCategoryBar(props: {
   const value = selectedValue(selection);
 
   return (
-    <div className="flex flex-col gap-0.5">
+    <div className="mb-1 flex flex-col gap-1 pl-px">
       <div className="flex items-center gap-1">
         <div
           data-testid="sidebar-category-scroll"

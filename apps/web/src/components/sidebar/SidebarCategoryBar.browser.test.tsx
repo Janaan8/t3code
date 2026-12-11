@@ -157,4 +157,72 @@ describe("SidebarCategoryBar", () => {
     await userEvent.click(screen.getByRole("button", { name: "Manage categories" }));
     expect(onManage).toHaveBeenCalledOnce();
   });
+
+  it("lays out like the search row below it with a thin secondary subcategory row", async () => {
+    await using screen = await render(
+      <div className="w-72 p-2">
+        {setup({ kind: "category", categoryId: "ai", subcategoryId: null }).ui}
+        <div data-testid="search" className="flex h-8 items-center gap-2 px-2">
+          <svg data-testid="search-icon" className="size-4" />
+        </div>
+      </div>,
+    );
+    const left = (element: Element) => element.getBoundingClientRect().left;
+    const firstIcon = screen.container.querySelector('[aria-label="All projects"] svg')!;
+    const searchIcon = screen.getByTestId("search-icon").element();
+    expect(left(firstIcon)).toBeCloseTo(left(searchIcon), 0);
+    await screen.rerender(
+      <div className="w-72 p-2">
+        {setup({ kind: "all" }).ui}
+        <div className="flex h-8 items-center gap-2 px-2">
+          <svg data-testid="search-icon" className="size-4" />
+        </div>
+      </div>,
+    );
+    expect(left(screen.container.querySelector('[aria-label="All projects"] svg')!)).toBeCloseTo(
+      left(screen.getByTestId("search-icon").element()),
+      0,
+    );
+    await screen.rerender(
+      <div className="w-72 p-2">
+        {setup({ kind: "category", categoryId: "ai", subcategoryId: null }).ui}
+        <div data-testid="search" className="flex h-8 items-center gap-2 px-2">
+          <svg data-testid="search-icon" className="size-4" />
+        </div>
+      </div>,
+    );
+
+    const group = screen.container.querySelector('[aria-label="Categories"]')!;
+    const subs = screen.container.querySelector('[aria-label="Subcategories"]')!;
+    const search = screen.getByTestId("search").element();
+    const subChip = screen.getByRole("button", { name: "Klanten" }).element();
+    expect(subChip.getBoundingClientRect().height).toBe(24);
+    expect(subs.getBoundingClientRect().top - group.getBoundingClientRect().bottom).toBe(4);
+    expect(search.getBoundingClientRect().top - subs.getBoundingClientRect().bottom).toBe(4);
+    expect(getComputedStyle(subChip).color).not.toBe(
+      getComputedStyle(screen.getByRole("button", { name: "All in AI Heroes" }).element()).color,
+    );
+  });
+
+  it("aligns the add-categories button with the search icon", async () => {
+    await using screen = await render(
+      <div className="w-72 p-2">
+        <SidebarCategoryBar
+          categories={[]}
+          selection={{ kind: "all" }}
+          projectKeysFor={() => []}
+          onSelect={vi.fn()}
+          onManage={vi.fn()}
+        />
+        <div className="flex h-8 items-center gap-2 px-2">
+          <svg data-testid="search-icon" className="size-4" />
+        </div>
+      </div>,
+    );
+    const icon = screen.container.querySelector("button svg")!;
+    expect(icon.getBoundingClientRect().left).toBeCloseTo(
+      screen.getByTestId("search-icon").element().getBoundingClientRect().left,
+      0,
+    );
+  });
 });

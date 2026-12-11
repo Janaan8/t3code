@@ -153,12 +153,31 @@ export const useSidebarCategoryStore = create<SidebarCategoryStore>((set) => ({
   setSidebarCategoryPreferred: (value) => set((state) => setSidebarCategoryPreferred(state, value)),
 }));
 
+let applyingExternalChange = false;
+
 useSidebarCategoryStore.subscribe((state, previous) => {
   if (
-    state.sidebarCategories !== previous.sidebarCategories ||
-    state.sidebarCategoryAssignments !== previous.sidebarCategoryAssignments ||
-    state.sidebarCategoryPreferred !== previous.sidebarCategoryPreferred
+    !applyingExternalChange &&
+    (state.sidebarCategories !== previous.sidebarCategories ||
+      state.sidebarCategoryAssignments !== previous.sidebarCategoryAssignments ||
+      state.sidebarCategoryPreferred !== previous.sidebarCategoryPreferred)
   ) {
     persistSidebarCategoryState(state);
   }
 });
+
+if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+  window.addEventListener("storage", (event) => {
+    if (event.key !== SIDEBAR_CATEGORIES_STORAGE_KEY) return;
+    let next: SidebarCategoryState = initialState;
+    try {
+      if (event.newValue) next = parsePersistedSidebarCategoryState(JSON.parse(event.newValue));
+    } catch {}
+    applyingExternalChange = true;
+    try {
+      useSidebarCategoryStore.setState(next);
+    } finally {
+      applyingExternalChange = false;
+    }
+  });
+}
