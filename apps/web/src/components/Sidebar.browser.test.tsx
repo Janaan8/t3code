@@ -386,7 +386,7 @@ describe("sidebar render isolation", () => {
     expect(rowRenders() - beforeOpen, "opening Projects menu re-rendered thread rows").toBe(0);
 
     const mountedOnOpen = document.querySelectorAll('[data-slot="combobox-item"]');
-    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("122");
+    expect(mountedOnOpen[0]?.getAttribute("aria-setsize")).toBe("123");
     expect(requestedMenuProjectCwds().size).toBeLessThan(mountedOnOpen.length);
 
     // Highlight an early option via keyboard before manually scrolling far away;
@@ -1330,6 +1330,10 @@ describe("sidebar categories", () => {
       readonly extraThreads?: ReadonlyArray<EnvironmentThreadShell>;
     },
   ) {
+    const style = document.createElement("style");
+    style.textContent = appCss;
+    document.head.append(style);
+    stack.defer(() => style.remove());
     const store = useUiStateStore.getState();
     const previous = {
       scope: store.sidebarProjectScopeKeys,
@@ -1360,6 +1364,7 @@ describe("sidebar categories", () => {
     });
     store.setSidebarCategoryPreferred(null);
     store.setSidebarProjectScopeKeys([...input.scopeKeys]);
+    vi.mocked(useServerConfigs).mockReset();
 
     const alphaThread = threadShell(alpha.id, 1);
     const betaThread = threadShell(beta.id, 2);
