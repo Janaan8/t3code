@@ -46,7 +46,7 @@ const CategoryLucideIcon = lazy(() =>
   })),
 );
 
-function CategoryIcon({
+export function CategoryIcon({
   icon,
   name,
 }: {

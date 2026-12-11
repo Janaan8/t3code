@@ -23058,5 +23058,22 @@
   "c2cd2ff245b635f6": ["All in ", ["name"]],
   "ffc496cb9263d570": "Categories",
   "5a3a93ef5cfb5b15": "Manage categories",
-  "82b71a636195279e": "Categories..."
+  "82b71a636195279e": "Categories...",
+  "cb92b667c2424718": "Change icon",
+  "5e8d5e44d59aa005": "Category name",
+  "0faff8b688dbb21f": "Move category up",
+  "635cb1d6157c76bb": "Move category down",
+  "bc80c9d841b8704b": "Delete category",
+  "315e1e324fdfccb7": "Subcategory name",
+  "f0e1eada73105e47": "Delete subcategory",
+  "f895d593edd844b4": ["Category for ", ["project"]],
+  "9c774c025c34022c": "Untitled",
+  "4d345ac3c50d2bfe": ["Subcategory for ", ["project"]],
+  "3b23e39a43de1d91": "Categories",
+  "53f487ae211ad9b1": "Group your projects to filter the sidebar from the bar at the top.",
+  "7e840b007ba9e058": "No categories yet.",
+  "15e4cbdba454f41e": "Add subcategory",
+  "fc639f752461318f": "Add category",
+  "3a16e63273d7d383": "Projects",
+  "a87212dee280b4c9": "None"
 }

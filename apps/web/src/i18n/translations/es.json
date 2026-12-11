@@ -23358,5 +23358,22 @@
   "c2cd2ff245b635f6": ["Todo en ", ["name"]],
   "ffc496cb9263d570": "Categorías",
   "5a3a93ef5cfb5b15": "Gestionar categorías",
-  "82b71a636195279e": "Categorías..."
+  "82b71a636195279e": "Categorías...",
+  "cb92b667c2424718": "Cambiar icono",
+  "5e8d5e44d59aa005": "Nombre de la categoría",
+  "0faff8b688dbb21f": "Subir categoría",
+  "635cb1d6157c76bb": "Bajar categoría",
+  "bc80c9d841b8704b": "Eliminar categoría",
+  "315e1e324fdfccb7": "Nombre de la subcategoría",
+  "f0e1eada73105e47": "Eliminar subcategoría",
+  "f895d593edd844b4": ["Categoría de ", ["project"]],
+  "9c774c025c34022c": "Sin título",
+  "4d345ac3c50d2bfe": ["Subcategoría de ", ["project"]],
+  "3b23e39a43de1d91": "Categorías",
+  "53f487ae211ad9b1": "Agrupa tus proyectos para filtrar la barra lateral desde la barra superior.",
+  "7e840b007ba9e058": "Aún no hay categorías.",
+  "15e4cbdba454f41e": "Añadir subcategoría",
+  "fc639f752461318f": "Añadir categoría",
+  "3a16e63273d7d383": "Proyectos",
+  "a87212dee280b4c9": "Ninguna"
 }

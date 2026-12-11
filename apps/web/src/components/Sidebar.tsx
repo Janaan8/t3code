@@ -82,6 +82,8 @@ import { resolveListedAncestorThreadRef } from "@t3tools/client-runtime/state/th
 import { ChevronDownIcon, PlusIcon } from "lucide-react";
 import {
   memo,
+  lazy,
+  Suspense,
   useEffect,
   useLayoutEffect,
   useRef,
@@ -278,7 +280,14 @@ import { onNavigationBlocked } from "../lib/navigationBlockers";
 import { SidebarThreadHeader } from "./sidebar/SidebarThreadHeader";
 import { SidebarProjectScopeMenu } from "./sidebar/SidebarProjectScopeMenu";
 import { SidebarCategoryBar } from "./sidebar/SidebarCategoryBar";
+import { categoryProjectKeys } from "../sidebarCategories";
 import { useSidebarCategoryBar } from "./sidebar/useSidebarCategoryBar";
+
+const SidebarCategoryDialog = lazy(() =>
+  import("./sidebar/SidebarCategoryDialog").then((module) => ({
+    default: module.SidebarCategoryDialog,
+  })),
+);
 import {
   composerDraftHasUserContent,
   DraftId,
@@ -1174,8 +1183,10 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
     settings: projectGroupingSettings,
     canClearMissingScope: allProjectSnapshotsReady && allProjectConfigsReady,
   });
-  const [_categoryDialogOpen, setCategoryDialogOpen] = useState(false);
+  const [categoryDialogOpen, setCategoryDialogOpen] = useState(false);
   const openCategoryDialog = useStableCallback(() => setCategoryDialogOpen(true));
+  const categoryAssignments = useUiStateStore((store) => store.sidebarCategoryAssignments);
+  const setSidebarCategoryConfig = useUiStateStore((store) => store.setSidebarCategoryConfig);
   const categoryBar = useSidebarCategoryBar({
     groups: projectGroups,
     projectScopeKeys: chosenProjectScopeKeys,
@@ -4123,6 +4134,32 @@ export default function Sidebar({ routeReveal }: { routeReveal: SidebarRouteReve
         </SidebarGroup>
       </SidebarContent>
       <SidebarChromeFooter />
+      {categoryDialogOpen ? (
+        <Suspense fallback={null}>
+          <SidebarCategoryDialog
+            open
+            onOpenChange={setCategoryDialogOpen}
+            categories={categoryBar.categories}
+            assignments={categoryAssignments}
+            groups={projectGroups}
+            onSave={(next) => {
+              setSidebarCategoryConfig(next);
+              const { selection } = categoryBar;
+              if (
+                selection.kind === "category" &&
+                categoryProjectKeys({
+                  groups: projectGroups,
+                  assignments: next.assignments,
+                  categoryId: selection.categoryId,
+                  subcategoryId: selection.subcategoryId,
+                }).length === 0
+              ) {
+                setProjectScopeKeys([]);
+              }
+            }}
+          />
+        </Suspense>
+      ) : null}
     </SidebarFolderDrop>
   );
 }
